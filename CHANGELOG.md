@@ -6,6 +6,13 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
+### Added
+
+- `CUSTOMER_APPROVAL_MODULE` from `/sqlite`: the module (`customerapproval`) for `@handijitcom/engine-kit`'s migration
+  chain, so an engine declares it without an adapter.
+
 ## [1.0.0] - 2026-12-12
 
 First release under the `@handijitcom` scope: previously `@handijit/domain-customer-approval`
@@ -83,5 +90,6 @@ The customer's approval.
   `CustomerApprovalError` on data's `ServiceError`.
 - `./testing`: `createFakeSender`, `requestInput`, `approveAll`, `createEventLog`.
 
+[1.1.0]: https://github.com/handijit/domain-customer-approval/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/handijit/domain-customer-approval/releases/tag/v1.0.0
 [0.1.0]: https://github.com/handijit/domain-customer-approval/releases/tag/v0.1.0

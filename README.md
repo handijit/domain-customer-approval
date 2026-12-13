@@ -83,6 +83,10 @@ migrateDataTables(db);
 migrateCustomerApprovalSchema(db); // { from: 0, to: 1 }, then { from: 1, to: 1 }
 ```
 
+For an engine's migration chain, `CUSTOMER_APPROVAL_MODULE` (same entry) declares the module as
+`@handijitcom/engine-kit`'s `defineEngineModule` takes it: `customerapproval`, layer `domain`, its
+tables and steps, nothing before it but `data` and `enginekit`.
+
 Bind the outbound port to the message add-on's outbox in the data process, so the request and
 its message are written in one transaction:
 

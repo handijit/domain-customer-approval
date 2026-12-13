@@ -1,6 +1,7 @@
 // The customer's approval over a program's node:sqlite file: table declarations, the migration
 // and the service face. The list below IS the entry's public contract; this file holds no logic.
 import {
+  CUSTOMER_APPROVAL_MODULE,
   CUSTOMER_APPROVAL_SCHEMA_SQL,
   CUSTOMER_APPROVAL_SCHEMA_STEPS,
   CUSTOMER_APPROVAL_SCHEMA_VERSION,
@@ -17,6 +18,7 @@ import type {
 import { CUSTOMER_APPROVAL_TABLES } from "./sqlite/tables";
 
 export {
+  CUSTOMER_APPROVAL_MODULE,
   createCustomerApprovalService,
   CUSTOMER_APPROVAL_SCHEMA_SQL,
   CUSTOMER_APPROVAL_SCHEMA_STEPS,
