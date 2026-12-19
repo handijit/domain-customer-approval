@@ -165,7 +165,7 @@ business; the program serves no web page to customers, so the user passes the co
 Not for the users' own approval chain (a discount above a limit, a refund): that has rules, roles
 and personal passwords. Not for the engine's own rules around the approval (an automatic approval
 under a threshold, the deferral's urgency and date, the reminder task for an unanswered request):
-the service engine applies those (its K-2, K-3, K-4).
+the service engine applies those (its doc's §5.2 approval).
 
 ## The rules
 
@@ -281,19 +281,19 @@ recorded (`created_at`, then `id`) is the answer; the program can show the other
 
 The engine specification's names (service engine §5.2 `approval`):
 
-| Specification                                   | Code                                                                         |
-| ----------------------------------------------- | ---------------------------------------------------------------------------- |
-| `is_emri_id`, `teklif_id`                       | `subject_type`, `subject_id` (polymorphic: `workorder.work_order`, a quote)  |
-| `kalem_idler`                                   | `customerapproval_request_line.line_type`, `line_id` (`workorder.line`)      |
-| `tutar`                                         | `amount` (`Kurus`)                                                           |
-| `istek_kanali`                                  | `channel`                                                                    |
-| `onay_kodu`                                     | `code_hash` (salted SHA-256; the code is never stored)                       |
-| `istek_zamani`                                  | `created_at`                                                                 |
-| `hatirlatma_sayisi`                             | not here: the reminder task is the engine's (K-4), a resend is a new request |
-| `sonuc`                                         | `customerapproval_result_line.outcome` and the read status                   |
-| `yanit_kanali`, `yanitlayan_ad`, `yanit_zamani` | `reply_channel`, `responder_name`, `responded_at`                            |
-| `isleyen_id`                                    | `customerapproval_result.created_by`                                         |
-| `kanit_ek_id`                                   | `customerapproval_evidence.file_hash`                                        |
+| Specification                                   | Code                                                                        |
+| ----------------------------------------------- | --------------------------------------------------------------------------- |
+| `is_emri_id`, `teklif_id`                       | `subject_type`, `subject_id` (polymorphic: `workorder.work_order`, a quote) |
+| `kalem_idler`                                   | `customerapproval_request_line.line_type`, `line_id` (`workorder.line`)     |
+| `tutar`                                         | `amount` (`Kurus`)                                                          |
+| `istek_kanali`                                  | `channel`                                                                   |
+| `onay_kodu`                                     | `code_hash` (salted SHA-256; the code is never stored)                      |
+| `istek_zamani`                                  | `created_at`                                                                |
+| `hatirlatma_sayisi`                             | not here: the reminder task is the engine's, a resend is a new request      |
+| `sonuc`                                         | `customerapproval_result_line.outcome` and the read status                  |
+| `yanit_kanali`, `yanitlayan_ad`, `yanit_zamani` | `reply_channel`, `responder_name`, `responded_at`                           |
+| `isleyen_id`                                    | `customerapproval_result.created_by`                                        |
+| `kanit_ek_id`                                   | `customerapproval_evidence.file_hash`                                       |
 
 ## Evidence files
 
@@ -315,7 +315,7 @@ changes. A text evidence (a reply transcribed) is kept as it is.
 
 ## Migrating from @handijit/domain-customer-approval
 
-1.0.0 is 0.1.0 under the `@handijitcom` scope with the owner's decisions taken before the first
+1.0.0 is 0.1.0 under the `@handijitcom` scope with the changes made before the first
 release. An archive build (on its old peers) and this one were run side by side on 115,244 random
 calls of the pure functions and 300 random scenarios of 200 service calls each on SQLite (60,000
 calls, 81,615 compared outputs, events, messages, tables and journal events; names mapped, phone
