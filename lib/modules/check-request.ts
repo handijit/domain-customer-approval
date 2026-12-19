@@ -9,18 +9,11 @@ import {
   CURRENCY,
   LIMITS,
   MODES,
-  RECIPIENT_TYPES,
 } from "../constants/customer-approval.constants";
 import type { CustomerApprovalTexts } from "../constants/texts.constants";
 import { includes, isRecordRef, trimmed } from "../helpers/input.helper";
 import type { RequestInput, RequestLineInput } from "../types/inputs";
-import type {
-  ApprovalChannel,
-  ApprovalMode,
-  RecipientType,
-  RecordRef,
-} from "../types/model";
-import type { MessageAttachment } from "../types/outbound";
+import type { ApprovalChannel, ApprovalMode, RecordRef } from "../types/model";
 import fillText from "./fill-text";
 import isMessageChannel from "./is-message-channel";
 import isRecordType from "./is-record-type";
@@ -33,11 +26,9 @@ type CheckedRequest = {
   mode: ApprovalMode;
   channel: ApprovalChannel;
   recipient: string | null;
-  recipientType: RecipientType | null;
   lines: { lineType: string; lineId: string; label: string; amount: Kurus }[];
   amount: Kurus;
   note: string | null;
-  attachments: MessageAttachment[];
 };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -57,13 +48,6 @@ const recipientFor = (
   if (channel === "in_person") return recipient;
   return normalizePhone(recipient) ?? null;
 };
-
-const isAttachment = (value: unknown): value is MessageAttachment =>
-  typeof value === "object" &&
-  value !== null &&
-  trimmed((value as MessageAttachment).ref) !== "" &&
-  trimmed((value as MessageAttachment).name) !== "" &&
-  trimmed((value as MessageAttachment).contentType) !== "";
 
 const checkLines = (
   lines: readonly RequestLineInput[] | undefined,
@@ -158,9 +142,6 @@ const checkRequest = (
     if (recipient === null)
       issues.push({ field: "recipient", message: r.recipientInvalid });
   }
-  const recipientType = input.recipientType ?? null;
-  if (recipientType !== null && !includes(RECIPIENT_TYPES, recipientType))
-    issues.push({ field: "recipientType", message: r.recipientTypeInvalid });
   if ((input.currency ?? CURRENCY) !== CURRENCY)
     issues.push({ field: "currency", message: r.currencyInvalid });
   const note = optionalText(input.note);
@@ -169,13 +150,6 @@ const checkRequest = (
       field: "note",
       message: fillText(r.noteTooLong, { max: LIMITS.note }),
     });
-  const attachments = input.attachments ?? [];
-  if (
-    !Array.isArray(attachments) ||
-    attachments.length > LIMITS.attachments ||
-    !attachments.every(isAttachment)
-  )
-    issues.push({ field: "attachments", message: r.attachmentsInvalid });
   const lines = checkLines(input.lines, texts, issues);
   let amount = asKurus(0);
   try {
@@ -192,15 +166,9 @@ const checkRequest = (
       mode: input.mode,
       channel: input.channel,
       recipient,
-      recipientType,
       lines,
       amount,
       note,
-      attachments: attachments.map((attachment) => ({
-        ref: attachment.ref.trim(),
-        name: attachment.name.trim(),
-        contentType: attachment.contentType.trim(),
-      })),
     },
   };
 };

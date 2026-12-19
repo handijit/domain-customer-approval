@@ -6,6 +6,21 @@ All notable changes to this package are documented here. The format follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-19
+
+### Removed
+
+- The outbound port, which existed only for the message add-on (D43: no add-ons): the service's
+  `sender` and `compose` options, `RequestOutcome.delivery`, `ApprovalSender`,
+  `ApprovalMessage`, `ApprovalDelivery`, `ApprovalComposer`, `ComposedMessage`, `ComposeInput`,
+  `MessageAttachment`, `MessageTemplate`, `composeApprovalMessage`, the request's `attachments`
+  (`LIMITS.attachments`), the testing entry's `createFakeSender`, and the `delivery` and
+  `message` texts. `request` and `reissue` answer `{ request, code }`: the program shows the
+  code once and the user passes it on to the customer.
+- The recipient type (`recipientType`, `RECIPIENT_TYPES`, `RecipientType`), which only the
+  message add-on read; the column `customerapproval_request.recipient_type` is dropped from the
+  one schema step (no installed database exists).
+
 ## [1.1.0] - 2026-12-13
 
 ### Added

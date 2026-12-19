@@ -3,10 +3,8 @@ import type {
   ApprovalMode,
   ApprovalStatus,
   LineOutcome,
-  RecipientType,
   RecordRef,
 } from "./model";
-import type { MessageAttachment } from "./outbound";
 
 /** One line to ask the customer about. */
 type RequestLineInput = {
@@ -24,14 +22,13 @@ type RequestLineInput = {
 type RequestInput = {
   /** What the approval is for: the work order (`workorder.work_order`) or a quote. */
   subject: RecordRef;
-  /** The customer (`party.account`), for the message log and the lists. */
+  /** The customer (`party.account`), for the lists. */
   party?: RecordRef | null;
   /** With the one-time code, or without a code (the responder's name is then required). */
   mode: ApprovalMode;
   /**
-   * How the request is made. With a code: `sms`, `whatsapp` or `email` (the code travels in the
-   * message). Without one, any channel; a message channel with a `recipient` sends the list
-   * without a code (an e-mailed PDF), `phone` and `in_person` send nothing.
+   * How the request is made. With a code: `sms`, `whatsapp` or `email` (the user passes the code
+   * on through it; the package sends nothing). Without one, any channel.
    */
   channel: ApprovalChannel;
   /**
@@ -39,15 +36,11 @@ type RequestInput = {
    * form ("0532 123 45 67", "+90 532 …", "532 …") is kept in E.164; anything else is refused.
    */
   recipient?: string | null;
-  /** A consumer (`BIREYSEL`, the default) or a merchant (`TACIR`), for the message family. */
-  recipientType?: RecipientType | null;
-  /** The lines, in the order the message numbers them: at least one. */
+  /** The lines, in the order they are numbered for the customer: at least one. */
   lines: readonly RequestLineInput[];
   /** `TRY`, the only currency of this version. */
   currency?: "TRY";
   note?: string | null;
-  /** Files handed to the message (the photo of the extra work, the PDF list); not stored here. */
-  attachments?: readonly MessageAttachment[];
 };
 
 /** What a new request changes from the one it replaces (`reissue`); the rest is copied. */
@@ -55,9 +48,7 @@ type ReissueInput = {
   mode?: ApprovalMode;
   channel?: ApprovalChannel;
   recipient?: string | null;
-  recipientType?: RecipientType | null;
   note?: string | null;
-  attachments?: readonly MessageAttachment[];
 };
 
 /** The answer for one line of the request. */

@@ -6,7 +6,6 @@ import type {
   MESSAGE_CHANNELS,
   MODES,
   OUTCOMES,
-  RECIPIENT_TYPES,
   STATUSES,
 } from "../constants/customer-approval.constants";
 import type {
@@ -18,7 +17,7 @@ import type {
   WithdrawalId,
 } from "./ids";
 
-/** With the code the message carries, or without one (`MODES`). */
+/** With the one-time code, or without one (`MODES`). */
 type ApprovalMode = (typeof MODES)[number];
 /** A channel a request is made or answered through (`CHANNELS`). */
 type ApprovalChannel = (typeof CHANNELS)[number];
@@ -30,8 +29,6 @@ type LineOutcome = (typeof OUTCOMES)[number];
 type ApprovalStatus = (typeof STATUSES)[number];
 /** A file or a text (`EVIDENCE_KINDS`). */
 type EvidenceKind = (typeof EVIDENCE_KINDS)[number];
-/** A consumer or a merchant in İYS's terms (`RECIPIENT_TYPES`). */
-type RecipientType = (typeof RECIPIENT_TYPES)[number];
 
 /**
  * A record of another package as a polymorphic reference (data contract §2): its type
@@ -42,7 +39,7 @@ type RecordRef = {
   readonly id: string;
 };
 
-/** One line the customer is asked about, numbered as the message lists it. */
+/** One line the customer is asked about, numbered as the customer reads it. */
 type ApprovalRequestLine = {
   readonly id: RequestLineId;
   /** 1, 2, 3 … in the request's order: the number the customer answers with ("1 ve 3 olur"). */
@@ -137,11 +134,10 @@ type ApprovalRequest = {
   /** How the request was made. */
   readonly channel: ApprovalChannel;
   /**
-   * Where the message went: a Turkish number in E.164 (`+905321234567`) for SMS, WhatsApp and a
+   * Where the code was passed on to: a Turkish number in E.164 (`+905321234567`) for SMS, WhatsApp and a
    * call, an e-mail address, or a visit's note.
    */
   readonly recipient: string | null;
-  readonly recipientType: RecipientType | null;
   /** The lines' total, in kuruş. */
   readonly amount: Kurus;
   readonly currency: "TRY";
@@ -217,6 +213,5 @@ export type {
   LineAnswer,
   LineOutcome,
   MessageChannel,
-  RecipientType,
   RecordRef,
 };

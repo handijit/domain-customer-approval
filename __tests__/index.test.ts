@@ -20,13 +20,11 @@ const PURE_EXPORTS = [
   "MESSAGE_CHANNELS",
   "MODES",
   "OUTCOMES",
-  "RECIPIENT_TYPES",
   "RECORD_TYPES",
   "STATUSES",
   "checkAnswer",
   "checkEvidence",
   "checkRequest",
-  "composeApprovalMessage",
   "fillText",
   "invalidFields",
   "isCustomerApprovalError",
@@ -53,7 +51,6 @@ const SQLITE_EXPORTS = [
 const TESTING_EXPORTS = [
   "approveAll",
   "createEventLog",
-  "createFakeSender",
   "requestInput",
 ] as const;
 

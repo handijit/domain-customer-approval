@@ -1,6 +1,6 @@
 {
   "name": "@handijitcom/domain-customer-approval",
-  "version": "1.1.0",
+  "version": "2.0.0",
   "description": "The customer approval of Han Dijit desktop programs on the data contract: a request for listed lines sent through an outbound port with a six-digit one-time code (72 hours, locked after five wrong codes) or taken without a code; the answer line by line with evidence, in append-only ledger tables.",
   "author": "Ahmet ilhan <ahmetilhan.dev@gmail.com>",
   "license": "MIT",

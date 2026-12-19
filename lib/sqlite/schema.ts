@@ -41,7 +41,6 @@ CREATE TABLE customerapproval_request (
   mode TEXT NOT NULL CHECK (mode IN ('code', 'codeless')),
   channel TEXT NOT NULL CHECK (channel IN ('sms', 'whatsapp', 'email', 'phone', 'in_person')),
   recipient TEXT,
-  recipient_type TEXT CHECK (recipient_type IS NULL OR recipient_type IN ('BIREYSEL', 'TACIR')),
   amount INTEGER NOT NULL CHECK (amount >= 0),
   currency TEXT NOT NULL CHECK (currency = 'TRY'),
   code_hash TEXT CHECK (code_hash IS NULL OR length(code_hash) = 64),

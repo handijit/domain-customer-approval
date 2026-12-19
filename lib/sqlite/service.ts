@@ -1,6 +1,6 @@
 import { isId, newId, toInstant } from "@handijitcom/data";
 import type { FieldIssue } from "@handijitcom/data";
-import { createStore, readCompany, sha256Hex } from "@handijitcom/data/sqlite";
+import { createStore, sha256Hex } from "@handijitcom/data/sqlite";
 import type { DataContext } from "@handijitcom/data/sqlite";
 
 import {
@@ -9,27 +9,20 @@ import {
   checkRequest,
   CODE_LENGTH,
   CODE_VALIDITY_HOURS,
-  composeApprovalMessage,
   CustomerApprovalError,
   fillText,
   invalidFields,
-  isMessageChannel,
   LIMITS,
   MAX_WRONG_ATTEMPTS,
   mergeCustomerApprovalTexts,
   normalizeCode,
   optionalText,
-  RECORD_TYPES,
 } from "@handijitcom/domain-customer-approval";
 import type {
-  ApprovalComposer,
-  ApprovalDelivery,
   ApprovalEvidence,
-  ApprovalMessage,
   ApprovalRequest,
   ApprovalRequestPage,
   ApprovalResult,
-  ApprovalSender,
   ApprovalStatus,
   CheckedAnswer,
   CheckedEvidence,
@@ -53,14 +46,6 @@ import { CUSTOMER_APPROVAL_TABLES } from "./tables";
 
 /** Options of `createCustomerApprovalService`. */
 type CustomerApprovalServiceOptions = {
-  /**
-   * The outbound port the request's message leaves through, bound by the engine to the message
-   * add-on (`@handijitcom/connect-messaging`). Without it a request is still written, its
-   * delivery is `skipped` and the program shows the code returned once.
-   */
-  sender?: ApprovalSender | null;
-  /** Builds the request's message; default `composeApprovalMessage`. */
-  compose?: ApprovalComposer;
   /** The program's words over `CUSTOMER_APPROVAL_TEXTS`. */
   texts?: CustomerApprovalTextOverrides;
   /**
@@ -76,15 +61,10 @@ type RequestOutcome = {
   readonly request: ApprovalRequest;
   /**
    * The one-time code, with a code; null without one. It is not stored (only its salted hash
-   * is): this is the only copy, for a program that shows it once.
+   * is): this is the only copy. The program shows it once and the user passes it on to the
+   * customer; the package sends nothing.
    */
   readonly code: string | null;
-  /**
-   * What the outbound port did with the message: a value from a synchronous port (the outbox in
-   * the data process), a promise from an asynchronous one; null when no message was due (a
-   * request without a code by phone or in person, or without a recipient).
-   */
-  readonly delivery: ApprovalDelivery | Promise<ApprovalDelivery> | null;
 };
 
 /** What `recordCoded` answers: the answer recorded, or a wrong code counted. */
@@ -107,7 +87,7 @@ type CodeEntryOutcome =
 
 /** The customer's approval over one file (`createCustomerApprovalService`). */
 type CustomerApprovalService = {
-  /** Writes a request and sends its message through the outbound port. */
+  /** Writes a request; with a code, answers the code once. */
   readonly request: (input: RequestInput) => RequestOutcome;
   /**
    * A new request in place of a waiting, locked or expired one (a new code, another channel or
@@ -162,13 +142,6 @@ const generateCode = (): string => {
 const codeHash = (requestId: string, code: string): string =>
   sha256Hex(`customerapproval.code.v1:${requestId}:${code}`);
 
-const DELIVERY_STATUSES = new Set(["queued", "sent", "skipped", "failed"]);
-
-const isPromiseLike = (value: unknown): value is PromiseLike<unknown> =>
-  typeof value === "object" &&
-  value !== null &&
-  typeof (value as { then?: unknown }).then === "function";
-
 /**
  * The customer's approval over one file's data context, `migrateCustomerApprovalSchema` having
  * run. Every write goes through `@handijitcom/data`'s record store (common columns, the journal) in
@@ -180,8 +153,6 @@ const createCustomerApprovalService = (
   options: CustomerApprovalServiceOptions = {}
 ): CustomerApprovalService => {
   const texts = mergeCustomerApprovalTexts(options.texts);
-  const compose = options.compose ?? composeApprovalMessage;
-  const sender = options.sender ?? null;
   const reads = createReads(context.db);
   const T = CUSTOMER_APPROVAL_TABLES;
   const stores = {
@@ -229,45 +200,7 @@ const createCustomerApprovalService = (
     });
   };
 
-  const failed = (error: unknown): ApprovalDelivery => ({
-    status: "failed",
-    reason: fillText(texts.delivery.portFailed, {
-      reason: error instanceof Error ? error.message : String(error),
-    }),
-  });
-
-  /** The port's answer as a delivery: an unknown status (`no-consent`) is a failure with its reason. */
-  const asDelivery = (answer: unknown): ApprovalDelivery => {
-    const value = (answer ?? {}) as { status?: unknown; reason?: unknown };
-    const reason = typeof value.reason === "string" ? value.reason : undefined;
-    if (typeof value.status === "string" && DELIVERY_STATUSES.has(value.status))
-      return {
-        status: value.status as ApprovalDelivery["status"],
-        ...(reason === undefined ? {} : { reason }),
-      };
-    return {
-      status: "failed",
-      reason: reason ?? (typeof value.status === "string" ? value.status : ""),
-    };
-  };
-
-  /** Hands the message to the port; a throw or a rejection is a failed delivery. */
-  const deliver = (
-    message: ApprovalMessage
-  ): ApprovalDelivery | Promise<ApprovalDelivery> => {
-    if (sender === null)
-      return { status: "skipped", reason: texts.delivery.noSender };
-    try {
-      const answer = sender.send(message);
-      return isPromiseLike(answer)
-        ? Promise.resolve(answer).then(asDelivery, failed)
-        : asDelivery(answer);
-    } catch (error) {
-      return failed(error);
-    }
-  };
-
-  /** Writes a checked request, its lines and its audit event; sends its message last. */
+  /** Writes a checked request, its lines and its audit event. */
   const insertRequest = (
     checked: CheckedRequest,
     supersedesId: string | null
@@ -285,7 +218,6 @@ const createCustomerApprovalService = (
       mode: checked.mode,
       channel: checked.channel,
       recipient: checked.recipient,
-      recipient_type: checked.recipientType,
       amount: checked.amount,
       currency: "TRY",
       code_hash: code === null ? null : codeHash(id, code),
@@ -317,42 +249,7 @@ const createCustomerApprovalService = (
     });
     const request = reads.view(requireRow(id), context.now());
     emit({ type: "customerapproval.request.created", request });
-    const recipient = checked.recipient;
-    if (recipient === null || !isMessageChannel(checked.channel))
-      return { request, code, delivery: null };
-    const company = readCompany(context);
-    const composed = compose({
-      request,
-      code,
-      companyName: company === null ? null : company.name,
-      attachments: checked.attachments,
-      texts,
-    });
-    const message: ApprovalMessage = {
-      channel: checked.channel,
-      to: recipient,
-      ...(checked.recipientType === null
-        ? {}
-        : { recipientType: checked.recipientType }),
-      ...(checked.party === null
-        ? {}
-        : { partyType: checked.party.type, partyId: checked.party.id }),
-      ...(composed.subject === undefined ? {} : { subject: composed.subject }),
-      text: composed.text,
-      ...(composed.template === undefined
-        ? {}
-        : { template: composed.template }),
-      ...(composed.attachments === undefined ||
-      composed.attachments.length === 0
-        ? {}
-        : { attachments: composed.attachments }),
-      commercial: false,
-      validUntil: request.expiresAt,
-      sourceType: RECORD_TYPES.request,
-      sourceId: id,
-      idempotencyKey: `${RECORD_TYPES.request}:${id}`,
-    };
-    return { request, code, delivery: deliver(message) };
+    return { request, code };
   };
 
   const insertEvidence = (
@@ -461,10 +358,6 @@ const createCustomerApprovalService = (
           channel: input.channel ?? old.channel,
           recipient:
             input.recipient === undefined ? old.recipient : input.recipient,
-          recipientType:
-            input.recipientType === undefined
-              ? old.recipientType
-              : input.recipientType,
           lines: old.lines.map((line) => ({
             lineType: line.lineType,
             lineId: line.lineId,
@@ -472,7 +365,6 @@ const createCustomerApprovalService = (
             amount: line.amount,
           })),
           note: input.note === undefined ? old.note : input.note,
-          attachments: input.attachments ?? [],
         },
         texts
       );

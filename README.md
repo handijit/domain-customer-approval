@@ -7,7 +7,7 @@
 [![license](https://img.shields.io/npm/l/@handijitcom/domain-customer-approval.svg)](./LICENSE)
 
 The customer's approval for Han Dijit's offline desktop programs: a request for listed lines and
-their amount, sent through an outbound port with a **one-time six-digit code** valid for
+their amount, with a **one-time six-digit code** the user passes on to the customer, valid for
 **72 hours** and locked after **five wrong codes**, or taken **without a code** by phone, in
 person or by e-mail with the responder's name written down; the answer **line by line**
 (approved, rejected, partly approved, deferred) with the reply channel, the responder, the
@@ -18,20 +18,19 @@ The service and work order engine's `approval` module (approval request, six-dig
 queue, per-line result) is built on it. The users' internal approval chain is a different model
 and not here.
 
-- **Offline.** No network call. The request's message leaves through an injected port
-  (`ApprovalSender`) that the engine binds to the message add-on (`connect-messaging`); the
-  package never depends on a message package. Without the add-on the code is returned once for
-  the program to show or print.
+- **Offline.** No network call and no message is sent. The code is returned once for the
+  program to show or print; the user passes it on to the customer (a text, WhatsApp, an
+  e-mail of their own, or by phone).
 - **On the data contract.** Seven ledger tables declared with `@handijitcom/data`'s `defineTable`,
   migrated in one step with `migrateModule`, written only through data's record store (UUIDv7 ids,
   common columns, the journal); amounts in kuruş (`Kurus`), instants in ISO 8601 UTC.
 - **Immutable.** Rows are only added. An answer is written once; a second answer, a change or a
   removal is refused. A new code or another channel is a new request that supersedes the old one.
 - **Three entries by environment**: pure (`.`: types, rules, texts, the refusal; loads
-  anywhere), `./sqlite` (tables, migration, service; the data process) and `./testing` (a fake
-  port, a request input, an event log). No React: the engine builds the queue screen.
+  anywhere), `./sqlite` (tables, migration, service; the data process) and `./testing` (a request
+  input, an event log). No React: the engine builds the queue screen.
 - **Peers only**: `@handijitcom/data`, `@handijitcom/decimal`, `@handijitcom/tr`.
-- **61 tests, 100 % coverage** of statements, branches, functions and lines, on real SQLite,
+- **56 tests, 100 % coverage** of statements, branches, functions and lines, on real SQLite,
   with a sync round trip between two files; the packed tarball installed and run in a clean
   project (ES modules and CommonJS).
 
@@ -87,9 +86,6 @@ For an engine's migration chain, `CUSTOMER_APPROVAL_MODULE` (same entry) declare
 `@handijitcom/engine-kit`'s `defineEngineModule` takes it: `customerapproval`, layer `domain`, its
 tables and steps, nothing before it but `data` and `enginekit`.
 
-Bind the outbound port to the message add-on's outbox in the data process, so the request and
-its message are written in one transaction:
-
 ```ts
 import { createDataContext } from "@handijitcom/data/sqlite";
 import { createCustomerApprovalService } from "@handijitcom/domain-customer-approval/sqlite";
@@ -97,15 +93,6 @@ import { createCustomerApprovalService } from "@handijitcom/domain-customer-appr
 const approvals = createCustomerApprovalService(
   createDataContext(db, { actor }),
   {
-    sender: {
-      // ApprovalMessage is a structural subset of the message add-on's submit input.
-      send: (message) => {
-        const result = outbox.store.submit(message);
-        return result.status === "queued"
-          ? { status: "queued" }
-          : { status: "failed", reason: result.reason };
-      },
-    },
     onEvent: events.emit, // @handijitcom/engine-kit's bus: the work order follows in the same transaction
   }
 );
@@ -114,7 +101,7 @@ const approvals = createCustomerApprovalService(
 Ask, then record the answer:
 
 ```ts
-const { request, code, delivery } = approvals.request({
+const { request, code } = approvals.request({
   subject: { type: "workorder.work_order", id: workOrder.id },
   party: { type: "party.account", id: customer.id },
   mode: "code",
@@ -134,12 +121,8 @@ const { request, code, delivery } = approvals.request({
       amount: 75_000,
     },
   ],
-  attachments: [
-    { ref: photo.ref, name: "balata.jpg", contentType: "image/jpeg" },
-  ],
 });
-// code: "004213", sent in the message, never stored (only its salted hash)
-// delivery: { status: "queued" } (or a promise from an asynchronous port)
+// code: "004213", shown once for the user to pass on, never stored (only its salted hash)
 
 const outcome = approvals.recordCoded(request.id, {
   code: "004 213", // what the customer wrote or said; spaces, dashes and dots are ignored
@@ -177,7 +160,7 @@ approvals.recordCodeless(byPhone.request.id, {
 Whenever a customer must approve work, a price or a quote before it is done and the program must
 later prove who approved what, when and through which channel: extra work found on a vehicle, a
 repair estimate after diagnosis, a quote's lines. The approval is an answer from outside the
-business; the program serves no web page to customers, so the code travels in a message instead.
+business; the program serves no web page to customers, so the user passes the code on instead.
 
 Not for the users' own approval chain (a discount above a limit, a refund): that has rules, roles
 and personal passwords. Not for the engine's own rules around the approval (an automatic approval
@@ -218,18 +201,17 @@ new request; both stay in the ledger. `recordCoded` on a request without a code,
 
 ### Pure entry (`@handijitcom/domain-customer-approval`)
 
-| Export                                                                                                                                     | What it is                                                                                                                       |
-| ------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| `CODE_LENGTH` (6), `CODE_VALIDITY_HOURS` (72), `MAX_WRONG_ATTEMPTS` (5)                                                                    | The binding rules                                                                                                                |
-| `MODES`, `CHANNELS`, `MESSAGE_CHANNELS`, `OUTCOMES`, `STATUSES`, `EVIDENCE_KINDS`, `RECIPIENT_TYPES`, `CURRENCY`, `RECORD_TYPES`, `LIMITS` | The closed lists and limits (each list is its column's CHECK)                                                                    |
-| `checkRequest(input, texts)`, `checkAnswer(input, request, now, texts)`, `checkEvidence(...)`                                              | The service's checks, for a form to show the same field issues before saving                                                     |
-| `normalizeCode(input)`                                                                                                                     | Six digits from what the customer wrote ("123 456" → "123456"), or null                                                          |
-| `statusOf(facts)`                                                                                                                          | Where a request stands from what happened to it                                                                                  |
-| `composeApprovalMessage(input)`                                                                                                            | The default message: the company's name, the numbered lines, the total ("1.250,00 TL"), the code and its validity, how to answer |
-| `isRecordType`, `isMessageChannel`, `optionalText`                                                                                         | Small rules the checks use                                                                                                       |
-| `CustomerApprovalError`, `isCustomerApprovalError`, `reviveCustomerApprovalError`, `invalidFields`                                         | The refusal (`@handijitcom/data`'s `ServiceError`): `INVALID`, `NOT_FOUND`, `WRONG_STATUS` (`details.status` or `details.mode`)  |
-| `CUSTOMER_APPROVAL_TEXTS`, `mergeCustomerApprovalTexts`, `fillText`                                                                        | Every Turkish sentence in one place, and a program's replacements                                                                |
-| Types                                                                                                                                      | Inputs, the model, the outbound port's types, `CustomerApprovalEvent`, the branded ids (`RequestId`, `ResultId` …)               |
+| Export                                                                                                                  | What it is                                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `CODE_LENGTH` (6), `CODE_VALIDITY_HOURS` (72), `MAX_WRONG_ATTEMPTS` (5)                                                 | The binding rules                                                                                                               |
+| `MODES`, `CHANNELS`, `MESSAGE_CHANNELS`, `OUTCOMES`, `STATUSES`, `EVIDENCE_KINDS`, `CURRENCY`, `RECORD_TYPES`, `LIMITS` | The closed lists and limits (each list is its column's CHECK)                                                                   |
+| `checkRequest(input, texts)`, `checkAnswer(input, request, now, texts)`, `checkEvidence(...)`                           | The service's checks, for a form to show the same field issues before saving                                                    |
+| `normalizeCode(input)`                                                                                                  | Six digits from what the customer wrote ("123 456" → "123456"), or null                                                         |
+| `statusOf(facts)`                                                                                                       | Where a request stands from what happened to it                                                                                 |
+| `isRecordType`, `isMessageChannel`, `optionalText`                                                                      | Small rules the checks use                                                                                                      |
+| `CustomerApprovalError`, `isCustomerApprovalError`, `reviveCustomerApprovalError`, `invalidFields`                      | The refusal (`@handijitcom/data`'s `ServiceError`): `INVALID`, `NOT_FOUND`, `WRONG_STATUS` (`details.status` or `details.mode`) |
+| `CUSTOMER_APPROVAL_TEXTS`, `mergeCustomerApprovalTexts`, `fillText`                                                     | Every Turkish sentence in one place, and a program's replacements                                                               |
+| Types                                                                                                                   | Inputs, the model, `CustomerApprovalEvent`, the branded ids (`RequestId`, `ResultId` …)                                         |
 
 ### `./sqlite`
 
@@ -239,40 +221,29 @@ new request; both stay in the ledger. `recordCoded` on a request without a code,
 | `CUSTOMER_APPROVAL_TABLES`                                                                                                                                                                       | The seven table declarations                       |
 | `createCustomerApprovalService(context, options)`                                                                                                                                                | The service below                                  |
 
-`options`: `sender` (the outbound port; without it a request's delivery is `skipped`), `compose`
-(the message builder; default `composeApprovalMessage`), `texts`, `onEvent`.
+`options`: `texts`, `onEvent`.
 
-| Method                                                         | Answers                                                                                                                                                                                                                                                                                          |
-| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `request(input)`                                               | `{ request, code, delivery }`. `code` is the only copy (null without a code). `delivery` is the port's answer, a promise from an asynchronous port, or null when no message is due (`phone`, `in_person`, no recipient). A port that throws or rejects is a `failed` delivery; the request stays |
-| `reissue(requestId, changes?)`                                 | A new request with the same subject, customer and lines (mode, channel, recipient, note, attachments may change); the old one becomes `superseded`                                                                                                                                               |
-| `recordCoded(requestId, input)`                                | `{ status: "recorded", request, result }` or `{ status: "wrong-code", request, attemptsLeft, locked, message }`                                                                                                                                                                                  |
-| `recordCodeless(requestId, input)`                             | The result                                                                                                                                                                                                                                                                                       |
-| `addEvidence(resultId, evidence)`                              | The evidence added (a signed form scanned later)                                                                                                                                                                                                                                                 |
-| `withdraw(requestId, reason)`                                  | The request, `withdrawn`                                                                                                                                                                                                                                                                         |
-| `get(requestId)`                                               | The request with its lines, attempts, answer, evidence, withdrawal and successor; null when unknown                                                                                                                                                                                              |
-| `list({ status?, subject?, party?, order?, limit?, offset? })` | `{ rows, total }`: the queue is `list({ status: "pending" })`, the longest waiting first                                                                                                                                                                                                         |
-| `counts()`                                                     | Requests per status (the dashboard's "onay bekleyenler")                                                                                                                                                                                                                                         |
-| `lineHistory(lineId)`                                          | Every answer a work order line was given, newest first                                                                                                                                                                                                                                           |
-
-The message the port receives (`ApprovalMessage`): `channel` (`sms`, `whatsapp`, `email`), `to`
-(the number in E.164 or the e-mail address),
-`recipientType` (`BIREYSEL`, `TACIR`: İYS's own values), `partyType`/`partyId`, `subject`
-(e-mail), `text`, `template` (WhatsApp needs one: give it from `compose`), `attachments`,
-`commercial: false`, `validUntil` (the code's expiry), `sourceType: "customerapproval.request"`,
-`sourceId` and `idempotencyKey: "customerapproval.request:<id>"`. Whether a message needs
-consent is the add-on's decision; the package marks the request informational.
+| Method                                                         | Answers                                                                                                                               |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `request(input)`                                               | `{ request, code }`. `code` is the only copy (null without a code), for the program to show once                                      |
+| `reissue(requestId, changes?)`                                 | A new request with the same subject, customer and lines (mode, channel, recipient, note may change); the old one becomes `superseded` |
+| `recordCoded(requestId, input)`                                | `{ status: "recorded", request, result }` or `{ status: "wrong-code", request, attemptsLeft, locked, message }`                       |
+| `recordCodeless(requestId, input)`                             | The result                                                                                                                            |
+| `addEvidence(resultId, evidence)`                              | The evidence added (a signed form scanned later)                                                                                      |
+| `withdraw(requestId, reason)`                                  | The request, `withdrawn`                                                                                                              |
+| `get(requestId)`                                               | The request with its lines, attempts, answer, evidence, withdrawal and successor; null when unknown                                   |
+| `list({ status?, subject?, party?, order?, limit?, offset? })` | `{ rows, total }`: the queue is `list({ status: "pending" })`, the longest waiting first                                              |
+| `counts()`                                                     | Requests per status (the dashboard's "onay bekleyenler")                                                                              |
+| `lineHistory(lineId)`                                          | Every answer a work order line was given, newest first                                                                                |
 
 ### `./testing`
 
-`createFakeSender({ answer?, async? })` keeps the messages once per idempotency key;
 `requestInput(overrides)` is a valid request (a work order, a customer, two lines, an SMS with a
 code); `approveAll(request)`; `createEventLog()`.
 
 ## Events and the journal
 
-Inside the write's transaction the service tells `onEvent` (a throw undoes the write, before the
-message leaves) and adds the same fact to `@handijitcom/data`'s journal as an audit event
+Inside the write's transaction the service tells `onEvent` (a throw undoes the write) and adds the same fact to `@handijitcom/data`'s journal as an audit event
 (`op = 'event'`, data contract §7):
 
 | Event                                | When                                                                                           |
@@ -354,7 +325,7 @@ classified, not run); every difference is one of these:
 | Before (0.1.0)                                                                                                   | Now (1.0.0)                                                                               |
 | ---------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | `@handijit/data` ^0.9, `@handijit/decimal` ^0.1, `@handijit/tr` ^1.3                                             | `@handijitcom/data` ^2.0.0, `@handijitcom/decimal` ^1.0.0, `@handijitcom/tr` ^1.1.0       |
-| The e-mail channel is `eposta` (values, CHECK constraints, `ApprovalMessage`)                                    | `email`                                                                                   |
+| The e-mail channel is `eposta` (values, CHECK constraints)                                                       | `email`                                                                                   |
 | `WRONG_MODE` (a code for a codeless request, or the other way round)                                             | `WRONG_STATUS` with `details.mode` (the request's mode)                                   |
 | `CUSTOMER_APPROVAL_SCHEMA_V1_SQL`                                                                                | `CUSTOMER_APPROVAL_SCHEMA_SQL` (one step, version 1)                                      |
 | Examples and fixtures: `isemri.work_order`, `isemri.work_order_line`, `cari.contact`                             | `workorder.work_order`, `workorder.line`, `party.account`                                 |

@@ -11,7 +11,6 @@ import {
   MESSAGE_CHANNELS,
   MODES,
   OUTCOMES,
-  RECIPIENT_TYPES,
   RECORD_TYPES,
   STATUSES,
 } from "./constants/customer-approval.constants";
@@ -28,7 +27,6 @@ import checkEvidence from "./modules/check-evidence";
 import type { CheckedEvidence } from "./modules/check-evidence";
 import checkRequest from "./modules/check-request";
 import type { CheckedRequest } from "./modules/check-request";
-import composeApprovalMessage from "./modules/compose-approval-message";
 import fillText from "./modules/fill-text";
 import invalidFields from "./modules/invalid-fields";
 import isCustomerApprovalError from "./modules/is-customer-approval-error";
@@ -79,19 +77,8 @@ import type {
   LineAnswer,
   LineOutcome,
   MessageChannel,
-  RecipientType,
   RecordRef,
 } from "./types/model";
-import type {
-  ApprovalComposer,
-  ApprovalDelivery,
-  ApprovalMessage,
-  ApprovalSender,
-  ComposedMessage,
-  ComposeInput,
-  MessageAttachment,
-  MessageTemplate,
-} from "./types/outbound";
 
 export {
   CHANNELS,
@@ -100,7 +87,6 @@ export {
   checkRequest,
   CODE_LENGTH,
   CODE_VALIDITY_HOURS,
-  composeApprovalMessage,
   CURRENCY,
   CUSTOMER_APPROVAL_TEXTS,
   CustomerApprovalError,
@@ -118,7 +104,6 @@ export {
   normalizeCode,
   optionalText,
   OUTCOMES,
-  RECIPIENT_TYPES,
   RECORD_TYPES,
   reviveCustomerApprovalError,
   STATUSES,
@@ -126,10 +111,7 @@ export {
 };
 export type {
   ApprovalChannel,
-  ApprovalComposer,
-  ApprovalDelivery,
   ApprovalEvidence,
-  ApprovalMessage,
   ApprovalMode,
   ApprovalRequest,
   ApprovalRequestLine,
@@ -137,7 +119,6 @@ export type {
   ApprovalRequestSummary,
   ApprovalResult,
   ApprovalResultLine,
-  ApprovalSender,
   ApprovalStatus,
   ApprovalWithdrawal,
   AttemptId,
@@ -146,8 +127,6 @@ export type {
   CheckedRequest,
   CodedResultInput,
   CodelessResultInput,
-  ComposedMessage,
-  ComposeInput,
   CustomerApprovalErrorCode,
   CustomerApprovalEvent,
   CustomerApprovalEventType,
@@ -159,10 +138,7 @@ export type {
   LineAnswer,
   LineDecisionInput,
   LineOutcome,
-  MessageAttachment,
   MessageChannel,
-  MessageTemplate,
-  RecipientType,
   RecordRef,
   ReissueInput,
   RequestId,

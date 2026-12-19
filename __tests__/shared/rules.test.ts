@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 
 import {
   checkRequest,
-  composeApprovalMessage,
   CUSTOMER_APPROVAL_TEXTS,
   CustomerApprovalError,
   fillText,
@@ -15,7 +14,7 @@ import {
   reviveCustomerApprovalError,
   statusOf,
 } from "../../lib";
-import type { ApprovalRequest, RequestInput } from "../../lib";
+import type { RequestInput } from "../../lib";
 import { requestInput } from "../../lib/testing";
 
 const texts = mergeCustomerApprovalTexts();
@@ -128,17 +127,14 @@ describe("a request's check", () => {
             amount: 0,
           },
         ],
-        attachments: [{ ref: " r ", name: " n ", contentType: " t " }],
       }),
       texts
     );
     expect(issues).toEqual([]);
     expect(value).toMatchObject({
       recipient: "+905321234567",
-      recipientType: null,
       amount: 0,
       lines: [{ label: "Balata", amount: 0 }],
-      attachments: [{ ref: "r", name: "n", contentType: "t" }],
       note: null,
     });
   });
@@ -149,32 +145,10 @@ describe("a request's check", () => {
         party: { type: "party.account", id: "x" },
         mode: "maybe" as never,
         channel: "fax" as never,
-        recipientType: "X" as never,
         currency: "USD" as never,
         note: "x".repeat(1001),
-        attachments: [{ ref: "", name: "a", contentType: "b" }],
       }).map((issue) => issue.field)
-    ).toEqual([
-      "party",
-      "mode",
-      "channel",
-      "recipientType",
-      "currency",
-      "note",
-      "attachments",
-    ]);
-    expect(
-      fieldsOf({ attachments: "x" as never }).map((issue) => issue.field)
-    ).toEqual(["attachments"]);
-    expect(
-      fieldsOf({
-        attachments: Array.from({ length: 11 }, () => ({
-          ref: "r",
-          name: "n",
-          contentType: "t",
-        })),
-      })
-    ).toHaveLength(1);
+    ).toEqual(["party", "mode", "channel", "currency", "note"]);
     expect(fieldsOf({ subject: null as never })[0]?.field).toBe("subject");
   });
 
@@ -296,54 +270,19 @@ describe("a request's check", () => {
   });
 });
 
-describe("the default message", () => {
-  const request = {
-    channel: "sms",
-    amount: 2_500,
-    lines: [{ position: 1, label: "Silecek", amount: 2_500 }],
-  } as unknown as ApprovalRequest;
-  test("lists the lines, the total and the code; a program's sentences replace the defaults", () => {
-    expect(
-      composeApprovalMessage({
-        request,
-        code: "004213",
-        companyName: null,
-        attachments: [],
-        texts,
-      })
-    ).toEqual({
-      text: [
-        "Aşağıdaki işler için onayınızı rica ederiz.",
-        "1) Silecek: 25,00 TL",
-        "Toplam: 25,00 TL",
-        "Onay kodu: 004213 (72 saat geçerlidir)",
-        "Onayladığınız kalem numaralarını ve onay kodunu bize yazın ya da telefonda söyleyin.",
-      ].join("\n"),
-    });
-    const own = mergeCustomerApprovalTexts({
-      message: { code: "Kod: {code}" },
-    });
-    expect(own.message.code).toBe("Kod: {code}");
-    expect(own.message.total).toBe(CUSTOMER_APPROVAL_TEXTS.message.total);
-    expect(
-      composeApprovalMessage({
-        request: { ...request, channel: "email" },
-        code: null,
-        companyName: "Usta",
-        attachments: [{ ref: "r", name: "n", contentType: "t" }],
-        texts: own,
-      })
-    ).toMatchObject({
-      subject: "Usta onay isteği",
-      attachments: [{ ref: "r" }],
-    });
-  });
-});
-
 describe("the sentences and the refusal", () => {
   test("fillText fills the marks it has values for", () => {
     expect(fillText("{a} ve {b}", { a: 1 })).toBe("1 ve {b}");
     expect(fillText("{a}")).toBe("{a}");
+  });
+
+  test("a program's sentences replace the defaults, group by group", () => {
+    const own = mergeCustomerApprovalTexts({
+      request: { failed: "Olmadı." },
+    });
+    expect(own.request.failed).toBe("Olmadı.");
+    expect(own.request.notFound).toBe(CUSTOMER_APPROVAL_TEXTS.request.notFound);
+    expect(own.status).toEqual(CUSTOMER_APPROVAL_TEXTS.status);
   });
 
   test("a refusal crosses a process with its class, code and fields", () => {

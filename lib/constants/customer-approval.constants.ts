@@ -12,16 +12,12 @@ const CODE_VALIDITY_HOURS = 72;
 const MAX_WRONG_ATTEMPTS = 5;
 
 /**
- * How the customer is asked to answer: with the one-time code the request message carries
- * (`code`), or without a code, by phone, in person or by e-mail with the responder's name
+ * How the customer is asked to answer: with the one-time code the user passes on (`code`), or without a code, by phone, in person or by e-mail with the responder's name
  * written down (`codeless`).
  */
 const MODES = ["code", "codeless"] as const;
 
-/**
- * The channels a message goes through: the message family's own names
- * (`@handijitcom/connect-messaging`), so an adapter hands a message over as it is.
- */
+/** The channels that carry a written message (the code is passed on through one of them). */
 const MESSAGE_CHANNELS = ["sms", "whatsapp", "email"] as const;
 
 /** Every channel a request is made or answered through: the message channels, a call, a visit. */
@@ -55,9 +51,6 @@ const STATUSES = [
 /** What a piece of evidence is: a stored file (a photo, a signed form, a mail) or a text. */
 const EVIDENCE_KINDS = ["file", "text"] as const;
 
-/** Who a message goes to in İYS's terms, as the message family takes it. */
-const RECIPIENT_TYPES = ["BIREYSEL", "TACIR"] as const;
-
 /** The only currency of a request in this version (data contract §4: the column is written). */
 const CURRENCY = "TRY";
 
@@ -87,8 +80,6 @@ const LIMITS = {
   evidenceText: 4000,
   /** Characters of a file name or a media type. */
   fileName: 255,
-  /** Attachments handed to one message. */
-  attachments: 10,
   /** Rows of one list page. */
   page: 500,
 } as const;
@@ -104,7 +95,6 @@ export {
   MESSAGE_CHANNELS,
   MODES,
   OUTCOMES,
-  RECIPIENT_TYPES,
   RECORD_TYPES,
   STATUSES,
 };

@@ -3,9 +3,7 @@
 import approveAll from "./testing/approve-all";
 import createEventLog from "./testing/event-log";
 import type { EventLog } from "./testing/event-log";
-import createFakeSender from "./testing/fake-sender";
-import type { FakeSender, FakeSenderOptions } from "./testing/fake-sender";
 import requestInput from "./testing/request-input";
 
-export { approveAll, createEventLog, createFakeSender, requestInput };
-export type { EventLog, FakeSender, FakeSenderOptions };
+export { approveAll, createEventLog, requestInput };
+export type { EventLog };

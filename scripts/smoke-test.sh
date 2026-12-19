@@ -23,17 +23,16 @@ import { DatabaseSync } from "node:sqlite";
 import { createDataContext, migrateDataTables } from "@handijitcom/data/sqlite";
 import { isCustomerApprovalError, normalizeCode } from "@handijitcom/domain-customer-approval";
 import { createCustomerApprovalService, migrateCustomerApprovalSchema } from "@handijitcom/domain-customer-approval/sqlite";
-import { approveAll, createEventLog, createFakeSender, requestInput } from "@handijitcom/domain-customer-approval/testing";
+import { approveAll, createEventLog, requestInput } from "@handijitcom/domain-customer-approval/testing";
 
 if (normalizeCode("004 213") !== "004213") throw new Error("ESM: the pure entry is broken");
 
 const db = new DatabaseSync(":memory:");
 migrateDataTables(db);
 migrateCustomerApprovalSchema(db);
-const sender = createFakeSender();
 const log = createEventLog();
-const approvals = createCustomerApprovalService(createDataContext(db), { sender, onEvent: log.onEvent });
-const { request, code, delivery } = approvals.request(requestInput());
+const approvals = createCustomerApprovalService(createDataContext(db), { onEvent: log.onEvent });
+const { request, code } = approvals.request(requestInput());
 const wrong = approvals.recordCoded(request.id, {
   code: code === "000000" ? "111111" : "000000",
   replyChannel: "sms",
@@ -47,9 +46,8 @@ try {
   refused = error;
 }
 if (
-  delivery.status !== "queued" ||
-  !sender.last().text.includes(code) ||
-  sender.last().to !== "+905321234567" ||
+  !/^\d{6}$/.test(code) ||
+  request.recipient !== "+905321234567" ||
   wrong.status !== "wrong-code" ||
   wrong.attemptsLeft !== 4 ||
   right.status !== "recorded" ||

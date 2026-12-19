@@ -8,8 +8,7 @@ import {
   createCustomerApprovalService,
   migrateCustomerApprovalSchema,
 } from "../../lib/sqlite";
-import { createEventLog, createFakeSender } from "../../lib/testing";
-import type { FakeSender } from "../../lib/testing";
+import { createEventLog } from "../../lib/testing";
 
 /** 13 November 2026, 12:00 in Istanbul. */
 const NOW = Date.parse("2026-11-13T09:00:00.000Z");
@@ -26,7 +25,7 @@ const openDb = (path = ":memory:"): DatabaseSync => {
 
 /**
  * The service over a fresh database: its clock at `NOW`, one millisecond later at each read, a
- * user `u1` (`setActor` changes it), a fake outbound port and an event log.
+ * user `u1` (`setActor` changes it) and an event log.
  */
 const openApprovals = (
   options: CustomerApprovalServiceOptions = {},
@@ -39,10 +38,8 @@ const openApprovals = (
     now: () => (time += 1),
     actor: () => actor,
   });
-  const sender: FakeSender = createFakeSender();
   const log = createEventLog();
   const approvals = createCustomerApprovalService(data, {
-    sender,
     onEvent: log.onEvent,
     ...options,
   });
@@ -50,7 +47,6 @@ const openApprovals = (
     db,
     data,
     approvals,
-    sender,
     log,
     /** Moves the clock forward. */
     advance: (milliseconds: number) => {

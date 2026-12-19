@@ -198,13 +198,11 @@ describe("a new request in place of an old one", () => {
     const phone = t.approvals.reissue(made.request.id, {
       mode: "codeless",
       channel: "phone",
-      recipientType: "TACIR",
     });
-    expect(phone).toMatchObject({ code: null, delivery: null });
+    expect(phone).toMatchObject({ code: null });
     expect(phone.request).toMatchObject({
       mode: "codeless",
       recipient: "+905321234567",
-      recipientType: "TACIR",
       party: made.request.party,
       subject: made.request.subject,
     });

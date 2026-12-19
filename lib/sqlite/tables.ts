@@ -21,7 +21,6 @@ const request = defineTable({
     mode: { type: "text" },
     channel: { type: "text", specName: "istek_kanali" },
     recipient: { type: "text", nullable: true },
-    recipient_type: { type: "text", nullable: true },
     amount: { type: "integer", scale: "kurus", specName: "tutar" },
     currency: { type: "text" },
     code_hash: { type: "hash", nullable: true, specName: "onay_kodu" },
@@ -54,7 +53,7 @@ const requestLine = defineTable({
     amount: { type: "integer", scale: "kurus" },
   },
   description:
-    "A line the customer is asked about, numbered as the message lists it, with its label and amount.",
+    "A line the customer is asked about, numbered as the customer reads it, with its label and amount.",
 });
 
 const attempt = defineTable({

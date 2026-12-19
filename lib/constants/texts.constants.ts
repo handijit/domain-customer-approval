@@ -14,7 +14,6 @@ const CUSTOMER_APPROVAL_TEXTS = {
     recipientRequired:
       "Onay kodunun gideceği telefon numarasını ya da e-posta adresini yazın.",
     recipientInvalid: "Telefon numarasını ya da e-posta adresini kontrol edin.",
-    recipientTypeInvalid: "Alıcı türü bireysel ya da tacir olmalı.",
     linesRequired: "Onay istenecek en az bir kalem seçin.",
     tooManyLines: "Bir onay isteğinde en çok {max} kalem olabilir.",
     lineInvalid: "{position}. kalem tanınmadı; iş emrini yeniden açıp deneyin.",
@@ -27,7 +26,6 @@ const CUSTOMER_APPROVAL_TEXTS = {
     totalTooLarge: "Kalemlerin toplamı çok büyük.",
     currencyInvalid: "Onay isteği şimdilik yalnız Türk lirasıyla yapılır.",
     noteTooLong: "Not en çok {max} karakter olabilir.",
-    attachmentsInvalid: "Mesaj ekleri tanınmadı; ekleri yeniden seçin.",
     notFound: "Onay isteği bulunamadı; listeyi yenileyip yeniden seçin.",
   },
   status: {
@@ -84,24 +82,6 @@ const CUSTOMER_APPROVAL_TEXTS = {
   },
   withdraw: {
     reasonRequired: "İsteği neden geri aldığınızı yazın.",
-  },
-  delivery: {
-    noSender:
-      "Mesaj gönderimi bu programda bağlı değil; onay isteği kaydedildi ama mesaj gitmedi.",
-    portFailed: "Mesaj gönderilemedi: {reason}",
-  },
-  message: {
-    subject: "{company} onay isteği",
-    subjectNoCompany: "Onay isteği",
-    greeting: "{company}: Aşağıdaki işler için onayınızı rica ederiz.",
-    greetingNoCompany: "Aşağıdaki işler için onayınızı rica ederiz.",
-    line: "{position}) {label}: {amount}",
-    total: "Toplam: {amount}",
-    code: "Onay kodu: {code} ({hours} saat geçerlidir)",
-    replyWithCode:
-      "Onayladığınız kalem numaralarını ve onay kodunu bize yazın ya da telefonda söyleyin.",
-    replyWithoutCode:
-      "Onayladığınız kalem numaralarını bize yazın ya da telefonda söyleyin.",
   },
 } as const;
 

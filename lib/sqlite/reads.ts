@@ -23,7 +23,6 @@ import type {
   EvidenceKind,
   LineAnswer,
   LineOutcome,
-  RecipientType,
   RecordRef,
   RequestId,
   RequestLineId,
@@ -44,7 +43,6 @@ type RequestRow = {
   mode: ApprovalMode;
   channel: ApprovalChannel;
   recipient: string | null;
-  recipient_type: RecipientType | null;
   amount: number;
   currency: "TRY";
   code_hash: string | null;
@@ -128,7 +126,7 @@ const SUMMARY_SQL = `SELECT r.id, r.created_at, r.created_by, r.subject_type, r.
 
 type SummaryRow = Omit<
   RequestRow,
-  "recipient" | "recipient_type" | "code_hash" | "supersedes_id" | "note"
+  "recipient" | "code_hash" | "supersedes_id" | "note"
 > & {
   line_count: number;
   wrong_attempts: number;
@@ -290,7 +288,6 @@ const createReads = (db: SqlConnection): Reads => {
       mode: row.mode,
       channel: row.channel,
       recipient: row.recipient,
-      recipientType: row.recipient_type,
       amount: asKurus(row.amount),
       currency: row.currency,
       expiresAt: row.expires_at,
