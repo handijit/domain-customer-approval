@@ -33,3 +33,4 @@ export type {
   CustomerApprovalServiceOptions,
   RequestOutcome,
 };
+export type { SubjectMove, SubjectMover } from "./sqlite/subject-move";

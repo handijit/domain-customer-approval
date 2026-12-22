@@ -49,6 +49,7 @@ and not here.
 - [Migrating from @handijit/domain-customer-approval](#migrating-from-handijitdomain-customer-approval)
 - [Bundle size](#bundle-size)
 - [TypeScript](#typescript)
+- [Merged cards](#merged-cards)
 - [Contributing](#contributing)
 - [Releasing](#releasing)
 - [License](#license)
@@ -352,6 +353,25 @@ classified, not run); every difference is one of these:
 Ids are `@handijitcom/data`'s branded `Id<"customerapproval.request">` and kin; amounts
 `@handijitcom/decimal`'s `Kurus`. The other entries import the pure one by its published name, so
 a program holds one `CustomerApprovalError` class whichever entry threw.
+
+## Merged cards
+
+When two cards become one, `moveSubject(type, fromId, toId, reason?)` moves the requests about the
+card or sent to it, and their lines. Call it from domain-party's hooks, inside the merge's
+transaction; a merge refused later takes everything back.
+
+```ts
+const party = createPartyStore(data, {
+  onContactMerge: (from, to) => {
+    approvals.moveSubject("party.contact", from, to);
+  },
+  onAccountMerge: (from, to) => {
+    approvals.moveSubject("party.account", from, to);
+  },
+});
+```
+
+It answers `{ moved, merged }`; each moved row is journaled and keeps its version.
 
 ## Contributing
 

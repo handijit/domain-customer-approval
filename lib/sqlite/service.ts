@@ -43,6 +43,8 @@ import type {
 import { createReads } from "./reads";
 import type { RequestRow } from "./reads";
 import { CUSTOMER_APPROVAL_TABLES } from "./tables";
+import { createSubjectMover } from "./subject-move";
+import type { SubjectMover } from "./subject-move";
 
 /** Options of `createCustomerApprovalService`. */
 type CustomerApprovalServiceOptions = {
@@ -151,7 +153,7 @@ const codeHash = (requestId: string, code: string): string =>
 const createCustomerApprovalService = (
   context: DataContext,
   options: CustomerApprovalServiceOptions = {}
-): CustomerApprovalService => {
+): CustomerApprovalService & SubjectMover => {
   const texts = mergeCustomerApprovalTexts(options.texts);
   const reads = createReads(context.db);
   const T = CUSTOMER_APPROVAL_TABLES;
@@ -507,6 +509,7 @@ const createCustomerApprovalService = (
     });
 
   return Object.freeze({
+    ...createSubjectMover(context),
     request,
     reissue,
     recordCoded,
